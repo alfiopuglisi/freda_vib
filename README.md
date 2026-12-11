@@ -87,6 +87,11 @@ y -> X_F, z -> Y_F; the single-axis on top of the camera case -> Y_F. If a senso
 - `from freda_frame import load_raw; d = load_raw('D:/freda_vib_data/20261211/raw_*.csv', t0=..., t1=...)`: dict of
   arrays in the FREDA frame, for analysis scripts.
 - `python test_freda_frame.py` checks it.
+- `python record_freda.py --out <folder> [--duration S]`: continuous recording of the running job in the FREDA
+  frame, read only like `live`, to `raw_freda_<UTC start of the job run>.csv` (`t_unix_s, X_F_ms2, Y_F_ms2, Z_F_ms2,
+  camera_Y_F_ms2`, `%.5f`/`%.6g`), one file per job run. It follows the 10-minute job restarts of vibspec (a few
+  seconds lost, reported on stdout) and also downloads what the job has logged before it starts. Disk use about
+  0.55 GB/h. vibspec must be running: it keeps the WebDAQ storage from filling up.
 
 ## Files
 
@@ -96,4 +101,5 @@ y -> X_F, z -> Y_F; the single-axis on top of the camera case -> Y_F. If a senso
 - `recorder.py`: hourly CSV recording of raw samples and spectra.
 - `vibspec.py`: acquisition + analysis threads, snapshots, HTTP server.
 - `freda_frame.py`: data in the FREDA frame (see above); `test_freda_frame.py` checks it.
+- `record_freda.py`: read-only continuous recording in the FREDA frame.
 - `index.html`: the page (no external resources).
