@@ -69,6 +69,25 @@ HTTP API (all GET): `/api/status`, `/api/data`, `/api/start`, `/api/stop`, `/api
   So the app restarts the job every 10 minutes (`--rotate-min`, or earlier below `--min-free-mb`) and
   deletes `/storage/data/freda/` on every start/stop. A restart drops a few seconds of data.
 
+## FREDA frame (`freda_frame.py`)
+
+Converts the accelerometer data to the FREDA interface coordinate system (ESO CAD-146118 rev 2.1, [AD4] of the FREDA
+requirements): **Z_F** optical axis, positive along the light (into the camera); **Y_F** vertical, up; **X_F**
+horizontal in the detector plane, right-handed. REQ-FRE-033 limits the detector vibration along X_F and Y_F
+(< 1 um rms each). With the Arcetri layout (checked 2026-12-11) triaxial x -> Z_F (x arrow towards the camera),
+y -> X_F, z -> Y_F; the single-axis on top of the camera case -> Y_F. If a sensor is moved, check the layout and
+`BENCH_X_SIGN` in the file (or pass `--sign`).
+
+- `python freda_frame.py convert D:\freda_vib_data\20261211\raw_*.csv --out <folder>`: `raw_*.csv` and
+  `spectrum_*.csv` from **Save data** -> `*_freda.csv` with columns `X_F_ms2, Y_F_ms2, Z_F_ms2, camera_Y_F_ms2`
+  (raw samples are rotated as vectors; spectrum amplitudes are only relabelled). The inputs are not modified.
+- `python freda_frame.py live --seconds 10 [--out file.csv]`: last seconds of the running job, RMS and main lines per
+  FREDA axis. **Read only** (GET requests only): it never starts, stops or edits the job, so it can run on any PC
+  next to vibspec. The job restarts every 10 minutes, so ask for less than that.
+- `from freda_frame import load_raw; d = load_raw('D:/freda_vib_data/20261211/raw_*.csv', t0=..., t1=...)`: dict of
+  arrays in the FREDA frame, for analysis scripts.
+- `python test_freda_frame.py` checks it.
+
 ## Files
 
 - `analyzer.py`: Welch spectrum, peaks, direction (numpy port of vibspec `Analyzer.kt`); `test_analyzer.py`
@@ -76,4 +95,5 @@ HTTP API (all GET): `/api/status`, `/api/data`, `/api/start`, `/api/stop`, `/api
 - `webdaq.py`: WebDAQ REST client.
 - `recorder.py`: hourly CSV recording of raw samples and spectra.
 - `vibspec.py`: acquisition + analysis threads, snapshots, HTTP server.
+- `freda_frame.py`: data in the FREDA frame (see above); `test_freda_frame.py` checks it.
 - `index.html`: the page (no external resources).
