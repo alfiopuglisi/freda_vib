@@ -90,6 +90,21 @@ def test_live_is_read_only_and_in_freda_frame():
     assert np.allclose(d['Y_F_ms2'], 100 * i * F.G) and np.allclose(d['camera_Y_F_ms2'], 1000 * i * F.G)
 
 
+
+def test_camera_axis_setting():
+    names = ['t_unix_s', 'ax_ms2', 'ay_ms2', 'az_ms2', 'camera_ms2']
+    n, d = F.convert_columns(names, np.array([[0.0, 1, 2, 3, 4]]), camera_axis='-Z_F')
+    assert n[-1] == 'camera_Z_F_ms2' and d[0, -1] == -4          # raw: sign applied
+    n, d = F.convert_columns(['f_Hz', 'x_ms2', 'y_ms2', 'z_ms2', 'camera_ms2'], np.array([[47.0, 1, 2, 3, 4]]),
+                             camera_axis='-Z_F')
+    assert n[-1] == 'camera_Z_F_ms2' and d[0, -1] == 4           # spectrum amplitude: no sign
+    try:
+        F.convert_columns(names, np.zeros((1, 5)), camera_axis='Q')
+        assert False
+    except ValueError:
+        pass
+
+
 if __name__ == '__main__':
     for name, fn in list(globals().items()):
         if name.startswith('test_'):

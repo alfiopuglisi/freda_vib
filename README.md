@@ -92,6 +92,9 @@ y -> X_F, z -> Y_F; the single-axis on top of the camera case -> Y_F. If a senso
   camera_Y_F_ms2`, `%.5f`/`%.6g`), one file per job run. It follows the 10-minute job restarts of vibspec (a few
   seconds lost, reported on stdout) and also downloads what the job has logged before it starts. Disk use about
   0.55 GB/h. vibspec must be running: it keeps the WebDAQ storage from filling up.
+- Single-axis sensor: `CAMERA_AXIS` in `freda_frame.py` (default `Y_F`, on top of the case) or `--camera-axis`
+  (`convert`, `live`, `record_freda.py`): the FREDA axis its + direction (base to top) points to, e.g. `Z_F` on the
+  back face of the camera, `-Z_F` if the top points to the window.
 
 ## Files
 

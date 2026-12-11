@@ -20,7 +20,7 @@ from webdaq import WebDAQ
 CHUNK = 25600          # samples per request
 
 
-def run(daq, out, duration, poll=2.0, margin_s=0.5, log=print):
+def run(daq, out, duration, poll=2.0, margin_s=0.5, log=print, camera_axis=F.CAMERA_AXIS):
     os.makedirs(out, exist_ok=True)
     t_end = time.time() + duration if duration else None
     key = None
@@ -41,7 +41,7 @@ def run(daq, out, duration, poll=2.0, margin_s=0.5, log=print):
                 nch = len(chans)
                 raw = ['t_unix_s'] + [{'board_x': 'ax', 'board_y': 'ay', 'board_z': 'az'}.get(c['name'], c['name'])
                                       + '_ms2' for c in chans]
-                names, _ = F.convert_columns(raw, np.zeros((1, len(raw))))
+                names, _ = F.convert_columns(raw, np.zeros((1, len(raw))), camera_axis=camera_axis)
                 if f:
                     f.close()
                 path = os.path.join(out, time.strftime('raw_freda_%Y%m%d_%H%M%S.csv', time.gmtime(t0)))
@@ -59,7 +59,7 @@ def run(daq, out, duration, poll=2.0, margin_s=0.5, log=print):
                 if len(a) == 0:
                     break
                 t = t0 + (cursor + np.arange(len(a))) / fs
-                _, d = F.convert_columns(raw, np.column_stack([t, a * F.G]))
+                _, d = F.convert_columns(raw, np.column_stack([t, a * F.G]), camera_axis=camera_axis)
                 np.savetxt(f, d, delimiter=',', fmt=['%.5f'] + ['%.6g'] * (d.shape[1] - 1))
                 cursor += len(a)
                 total += len(a)
@@ -80,9 +80,10 @@ def main(argv=None):
     ap.add_argument('--job', default='freda')
     ap.add_argument('--out', required=True)
     ap.add_argument('--duration', type=float, default=0, help='seconds, 0 = until Ctrl+C')
+    ap.add_argument('--camera-axis', default=F.CAMERA_AXIS, help='FREDA axis of the single-axis sensor, e.g. Y_F, Z_F')
     a = ap.parse_args(argv)
     try:
-        run(WebDAQ(a.host, a.job), a.out, a.duration, log=lambda m: print(m, flush=True))
+        run(WebDAQ(a.host, a.job), a.out, a.duration, log=lambda m: print(m, flush=True), camera_axis=a.camera_axis)
     except KeyboardInterrupt:
         pass
 

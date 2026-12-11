@@ -37,7 +37,8 @@ import numpy as np
 G = 9.80665                       # m/s^2 per g (WebDAQ channels are in g)
 BENCH_X_SIGN = +1                 # +1: triaxial x arrow points towards the camera (checked 2026-12-11)
 SENSOR_TO_FREDA = {'x': 'Z_F', 'y': 'X_F', 'z': 'Y_F'}   # triaxial axis -> FREDA axis (signs in matrix())
-CAMERA_AXIS = 'Y_F'               # the single-axis accelerometer is vertical, on top of the camera case
+CAMERA_AXIS = 'Y_F'               # single-axis: FREDA axis its +direction (base -> top) points to; '-Z_F' etc.
+                                  # on top of the case: Y_F; on the back face (top pointing back): Z_F
 CAMERA_NAMES = ('camera', 'chiller')   # name of the single-axis channel (it was called "chiller" before)
 
 
@@ -53,11 +54,16 @@ def to_freda(xyz, sign=BENCH_X_SIGN):
     return np.asarray(xyz, float) @ matrix(sign).T
 
 
-def convert_columns(names, data, sign=BENCH_X_SIGN):
+def convert_columns(names, data, sign=BENCH_X_SIGN, camera_axis=CAMERA_AXIS):
     """Rename/rotate the columns of a vibspec CSV. Returns (new names, new data).
     raw:      ax/ay/az_<u> (signed samples, rotated as a vector) -> X_F/Y_F/Z_F_<u>
     spectrum: x/y/z_<u>, psdx/psdy/psdz_<u> (amplitudes: permuted, the sign does not apply) -> X_F_<u>, psdX_F_<u>
-    single-axis channel (camera, chiller) -> camera_Y_F_<u>; other columns (time, f_Hz, total) unchanged."""
+    single-axis channel (camera, chiller) -> camera_<axis>_<u> (camera_axis, e.g. 'Y_F' or '-Z_F': the sign flips
+    raw samples only); other columns (time, f_Hz, total) unchanged."""
+    cam_sign, cam_axis = (-1, camera_axis[1:]) if camera_axis.startswith('-') else (1, camera_axis)
+    if cam_axis not in ('X_F', 'Y_F', 'Z_F'):
+        raise ValueError(f'camera_axis must be [-]X_F, Y_F or Z_F, got {camera_axis!r}')
+    cam_cols = []
     data = np.asarray(data, float)
     names = list(names)
     out_names, out = list(names), data.copy()
@@ -73,7 +79,8 @@ def convert_columns(names, data, sign=BENCH_X_SIGN):
             continue
         m = re.fullmatch(r'(psd)?(%s)_(.+)' % '|'.join(CAMERA_NAMES), n)
         if m:
-            out_names[i] = f'{m.group(1) or ""}camera_{CAMERA_AXIS}_{m.group(3)}'
+            out_names[i] = f'{m.group(1) or ""}camera_{cam_axis}_{m.group(3)}'
+            cam_cols.append(i)
     for unit, idx in raw.items():
         if set(idx) != {'x', 'y', 'z'}:
             raise ValueError(f'raw columns for unit {unit}: need ax, ay, az, got {sorted(idx)}')
@@ -81,6 +88,8 @@ def convert_columns(names, data, sign=BENCH_X_SIGN):
         out[:, cols] = to_freda(data[:, cols], sign)
         for c, ax in zip(cols, ('X_F', 'Y_F', 'Z_F')):
             out_names[c] = f'{ax}_{unit}'
+    if raw and cam_sign < 0:                       # signed samples only, not spectrum amplitudes
+        out[:, cam_cols] *= -1
     return out_names, out
 
 
@@ -100,9 +109,9 @@ def write_csv(path, names, data):
     np.savetxt(path, data, delimiter=',', header=','.join(names), comments='', fmt=fmt)
 
 
-def convert_file(path, out_dir, sign=BENCH_X_SIGN):
+def convert_file(path, out_dir, sign=BENCH_X_SIGN, camera_axis=CAMERA_AXIS):
     names, data = read_csv(path)
-    names, data = convert_columns(names, data, sign)
+    names, data = convert_columns(names, data, sign, camera_axis)
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, os.path.basename(path).replace('.csv', '_freda.csv'))
     write_csv(out, names, data)
@@ -118,12 +127,12 @@ def _paths(paths):
     return out
 
 
-def load_raw(paths, sign=BENCH_X_SIGN, t0=None, t1=None):
+def load_raw(paths, sign=BENCH_X_SIGN, t0=None, t1=None, camera_axis=CAMERA_AXIS):
     """Raw vibspec CSV files (glob or list) -> dict name -> array, in the FREDA frame, sorted by time, optionally cut
     to t0 <= t_unix_s < t1. Keys: t_unix_s, X_F_ms2, Y_F_ms2, Z_F_ms2 and camera_Y_F_ms2 if present."""
     parts, names = [], None
     for p in _paths(paths):
-        n, d = convert_columns(*read_csv(p), sign=sign)
+        n, d = convert_columns(*read_csv(p), sign=sign, camera_axis=camera_axis)
         if names is None:
             names = n
         elif n != names:
@@ -142,7 +151,7 @@ def load_raw(paths, sign=BENCH_X_SIGN, t0=None, t1=None):
     return {n: d[:, i] for i, n in enumerate(names)}
 
 
-def live(daq, seconds, sign=BENCH_X_SIGN, margin_s=0.5):
+def live(daq, seconds, sign=BENCH_X_SIGN, margin_s=0.5, camera_axis=CAMERA_AXIS):
     """Last `seconds` of the running job, read only. daq: webdaq.WebDAQ. Returns dict like load_raw (m/s^2), with
     t_unix_s from the job start time and the sample index (accurate to ~1 s in absolute terms)."""
     st = daq.status()
@@ -172,7 +181,7 @@ def live(daq, seconds, sign=BENCH_X_SIGN, margin_s=0.5):
     for c in chans:
         nm = c['name']
         names.append({'board_x': 'ax', 'board_y': 'ay', 'board_z': 'az'}.get(nm, nm) + '_ms2')
-    names, d = convert_columns(names, np.column_stack([t, a]), sign)
+    names, d = convert_columns(names, np.column_stack([t, a]), sign, camera_axis)
     return {k: d[:, i] for i, k in enumerate(names)}
 
 
@@ -201,6 +210,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Accelerometer data in the FREDA frame (see module docstring)')
     ap.add_argument('--sign', type=int, default=BENCH_X_SIGN, choices=(1, -1),
                     help='+1 if the triaxial x arrow points towards the camera')
+    ap.add_argument('--camera-axis', default=CAMERA_AXIS,
+                    help='FREDA axis of the single-axis sensor (+ = base to top): Y_F on top of the case, Z_F on the back face')
     sub = ap.add_subparsers(dest='cmd', required=True)
     c = sub.add_parser('convert', help='convert vibspec raw/spectrum CSV files')
     c.add_argument('files', nargs='+')
@@ -213,10 +224,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == 'convert':
         for p in _paths(a.files):
-            print(convert_file(p, a.out, a.sign))
+            print(convert_file(p, a.out, a.sign, a.camera_axis))
     else:
         from webdaq import WebDAQ
-        d = live(WebDAQ(a.host, a.job), a.seconds, a.sign)
+        d = live(WebDAQ(a.host, a.job), a.seconds, a.sign, camera_axis=a.camera_axis)
         t = d['t_unix_s']
         fs = (len(t) - 1) / (t[-1] - t[0])        # not 1/diff: float64 at 1.8e9 s resolves only ~0.2 us
         print(time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(d['t_unix_s'][0])),
