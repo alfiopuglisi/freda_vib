@@ -18,6 +18,23 @@ axis pointing up, default `z`), `--port`, `--bind 0.0.0.0` (let other computers 
 `--rotate-min`, `--min-free-mb`, `--snapshots`, `--datadir`, `--min-free-gb`. The sensitivities are written into the `freda` job on every
 start: the WebDAQ converts volts to g with them, so a wrong value scales every amplitude.
 
+### Changing the WebDAQ address
+
+The WebDAQ address is set on the WebDAQ itself. If it changes, the app
+cannot reach it ("WebDAQ error: ... timed out" on the page). To use the new address:
+
+1. Check that the PC can reach it: open `http://<new address>` in a browser, and the WebDAQ page must appear.
+   If it does not, the PC has no address on that network (`ipconfig` lists the PC's addresses; the first
+   three numbers must match the WebDAQ's, e.g. `192.168.30.x`).
+2. Close the app (its black window).
+3. Open `vibspec.py` with a text editor (Notepad is fine), search for `'--host'` and change the address in
+   `default='192.168.30.61'`. Keep the quotes. Save.
+4. Start the app again from the desktop icon.
+
+To try another address just once, without editing anything, run from a terminal in this folder:
+`vibspec.bat --host 192.168.x.y`. If the WebDAQ was left running the `freda` job (e.g. it changed address
+while the app was recording), the app leaves it alone until you press **Start** on its page (see below).
+
 Only one copy runs at a time: starting it again (e.g. double-clicking the shortcut twice) just opens the page
 of the running one. If `freda` is already running on the WebDAQ (another copy on another PC, or a copy that
 was killed), the app does not touch it until you press **Start** on its page.
