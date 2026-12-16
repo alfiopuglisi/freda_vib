@@ -625,7 +625,7 @@ def make_handler(eng: Engine):
 
 def main():
     ap = argparse.ArgumentParser(description='Vibration spectrum analyser for a WebDAQ-504 + triaxial accelerometer')
-    ap.add_argument('--host', default='192.168.34.61', help='WebDAQ address')
+    ap.add_argument('--host', default='192.168.30.61', help='WebDAQ address')
     ap.add_argument('--job', default='freda', help='WebDAQ job used for streaming (created if missing)')
     ap.add_argument('--channels', default='0,1,2', help='WebDAQ channels of the triaxial x,y,z')
     ap.add_argument('--names', default='board_x,board_y,board_z', help='names of the triaxial channels')

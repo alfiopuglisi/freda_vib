@@ -1,7 +1,7 @@
 # freda_vib: VibSpec for a WebDAQ-504
 
 Vibration spectrum analyser for a PC connected to an MCC **WebDAQ-504** with a triaxial IEPE accelerometer
-(default `192.168.34.61`, channels 0/1/2 = x/y/z) and a single-axis IEPE accelerometer (channel 3, on the camera,
+(default `192.168.30.61`, channels 0/1/2 = x/y/z) and a single-axis IEPE accelerometer (channel 3, on the camera,
 `camera`), all 100 mV/g. It is a port of
 [vibspec](https://github.com/alfiopuglisi/vibspec) (an Android app that does the same with the phone's
 accelerometer) and has the same web page, analysis and HTTP API.
