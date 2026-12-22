@@ -1,0 +1,13 @@
+{
+  "run_dir": "C:/Users/marco/freda_runs/VIB-001/20261215_cycles",
+  "until_utc": "2026-12-16T07:00:00Z",
+  "camera_axis": "Y_F",
+  "telemetry_interval_s": 2,
+  "idle_avr": "off",
+  "avr_blocks": [
+    {"start_utc": "2026-12-15T00:00:00Z", "states": 12, "state_min": 30, "first": "on"},
+    {"start_utc": "2026-12-15T12:00:00Z", "states": 12, "state_min": 30, "first": "on"}
+  ],
+  "approved_by": "M. Bonaglia, <date>: exec ptvib start|stop only",
+  "pt_window_K": [79.5, 80.5]
+}
